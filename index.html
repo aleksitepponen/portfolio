@@ -681,54 +681,46 @@
           <div>Personal project</div>
         </div>
         <h3>Fuga &mdash; a bike computer on every screen, built with AI</h3>
-        <p class="result">iOS, Android, Garmin and web on one cloud API &middot; designed and built solo with AI coding agents</p>
+        <p class="result">Five connected apps on one cloud platform &middot; I owned the product and the architecture, AI agents wrote the code</p>
         <div class="project-video">
           <video controls playsinline preload="metadata" poster="media/fuga-tech-demo-poster.jpg">
             <source src="media/fuga-tech-demo.mp4" type="video/mp4">
           </video>
         </div>
-        <p class="narrative">I wanted a Garmin-class bike computer without buying one, so I built my own. I worked as product owner, architect and tester and directed AI coding agents (Claude Code) through specs, reviews and real-world tests on the bike. In about a week this produced a cycling platform: riders design their ride screens and plan workouts in a web studio, ride with the phone or a Garmin watch connected to their power meter, heart-rate strap and Shimano Di2 gears, and analyse every interval afterwards. Everything syncs through one account.</p>
+        <p class="narrative">I wanted a Garmin-class bike computer without buying one, so I set out to build my own &mdash; as product owner and architect, with AI coding agents (Claude Code) doing the implementation. In about a week this grew into a connected cycling platform: riders design their ride screens and plan workouts in a web studio, ride with their phone or Garmin watch connected to the bike&rsquo;s power meter, heart-rate strap and electronic gears, and analyse every interval afterwards. Everything syncs through one account.</p>
 
         <details class="tech">
-          <summary>Tech details</summary>
+          <summary>How it was built</summary>
 
-          <h4>Architecture</h4>
+          <h4>Product owner</h4>
           <ul>
-            <li><strong>One API for five clients.</strong> Web studio, iPhone app, Android phone app, Android tablet studio and Garmin watch all talk to one versioned HTTPS JSON API. There are no vendor SDKs in the apps, so the hosting can change without touching the clients.</li>
-            <li><strong>Serverless on Cloudflare.</strong> Workers serve the API and the site, D1 (SQLite) holds accounts, devices and records, and R2 stores ride, route and workout files. Cron jobs handle weekly backups and the intervals.icu integration. Staging has its own database.</li>
-            <li><strong>Record-level sync.</strong> Every profile, route, workout, ride and calendar entry is a versioned record with a change feed. Clients pull since a cursor and push with the revision they edited, so conflicts are caught instead of silently overwritten. The Android tablet studio is offline-first, with a local SQLite copy and an edit queue.</li>
-            <li><strong>Shared source of truth.</strong> The data-field catalogue and JSON Schemas live in one shared folder. CI fails the build if the Swift, Kotlin, Monkey C or web copies drift.</li>
-            <li><strong>Accounts.</strong> Google sign-in for an invite-only beta. Devices link with a QR or one-time code, and the watch with a 6-letter code. GDPR export and account deletion are built in.</li>
+            <li><strong>Vision and scope.</strong> Replace an expensive dedicated GPS unit with software on devices riders already own: phone, watch, tablet and browser. Cycling comes first, but the product is built to cover other sports later.</li>
+            <li><strong>Spec and priorities.</strong> I wrote and versioned the product spec and split it into milestones: recording and sensors first, then custom screens, navigation, structured training, sharing and analysis. Each feature had acceptance criteria and a platform-parity matrix showing what works where.</li>
+            <li><strong>Release strategy.</strong> Invite-only beta before app stores. Own map tiles, store fees and paid infrastructure only once real users join.</li>
+            <li><strong>Validation in the real world.</strong> I ran hardware test plans on the bike (sensors, power-meter calibration, electronic gears) and real rides. Field findings fed straight back into the backlog.</li>
           </ul>
 
-          <h4>Platforms</h4>
-          <table>
-            <tr><th>Client</th><th>Stack</th><th>Highlights</th></tr>
-            <tr><td>iPhone</td><td>Swift, SwiftUI, Core Bluetooth, MapKit</td><td>Background recording with a crash-safe journal, Live Activity, turn-by-turn navigation, climbs, Instagram share cards</td></tr>
-            <tr><td>Android</td><td>Kotlin, Jetpack Compose, MapLibre</td><td>Shared pure-Kotlin core with mirrored tests; foreground-service recording</td></tr>
-            <tr><td>Tablet studio</td><td>Kotlin, Compose (Material 3 adaptive)</td><td>Native, offline-first planning and analysis app</td></tr>
-            <tr><td>Garmin</td><td>Monkey C (Connect IQ)</td><td>Standalone recording, custom screens, workouts and routes; rides reach the account via the phone</td></tr>
-            <tr><td>Web studio</td><td>JavaScript, Leaflet</td><td>Screen editor with device previews, workout builder, calendar, route planner, FIT-based analysis</td></tr>
-          </table>
-
-          <h4>Engineering highlights</h4>
+          <h4>Architect</h4>
           <ul>
-            <li>Reverse-engineered the undocumented Shimano Di2 Bluetooth protocol: the hood buttons control the app and the gear position is recorded.</li>
-            <li>Wrote a FIT encoder from scratch and validated it against Garmin&rsquo;s FIT SDK, so rides open in Garmin Connect, intervals.icu and Strava.</li>
-            <li>Built a ride simulator that replays real recorded rides second by second, so navigation, climbs and workouts can be tested at a desk.</li>
-            <li>Routing with Valhalla and Photon on open map data; privacy trim on shared ride maps.</li>
+            <li><strong>One contract for every device.</strong> All five apps talk to the same versioned cloud API, so hosting can change without touching the apps. The backend has already moved providers once, mid-project.</li>
+            <li><strong>Account at the centre.</strong> Multi-user from day one: devices are sessions under an account, linked with a QR code or a short pairing code. Data export and account deletion are built in.</li>
+            <li><strong>Sync rules.</strong> Every setting, route, workout and ride syncs as its own record. Conflicting edits are detected, not silently overwritten. Nothing syncs during a ride, and the device that records a ride owns it. The tablet studio works fully offline.</li>
+            <li><strong>One source of truth.</strong> Shared definitions of data fields and records are used by every app and checked automatically, so the platforms can&rsquo;t drift apart.</li>
+            <li><strong>Operations baseline.</strong> Serverless cloud hosting with a staging environment, automated backups, security headers, rate limiting and privacy-friendly analytics.</li>
           </ul>
 
-          <h4>Quality &amp; operations</h4>
+          <h4>Working with AI agents</h4>
           <ul>
-            <li>About 370 automated tests (iOS 177, Android 141, API 49). GitHub Actions CI runs unit tests, a Playwright browser smoke test of every studio page and axe-core accessibility checks.</li>
-            <li>CSP and security headers, rate-limited sign-in, session expiry, weekly backups plus point-in-time restore, logs and cookie-less analytics.</li>
+            <li>Plans and specs first: every larger change started as a written plan that I reviewed before any code was written.</li>
+            <li>Several agents worked in parallel on separate parts (apps, backend, brand), coordinated through the shared contract and a feature-parity matrix.</li>
+            <li>Guardrails instead of line-by-line review: about 370 automated tests, continuous integration with browser and accessibility checks, and a ride simulator that replays real rides so features can be checked without riding.</li>
+            <li>Real-world data closed the loop. For example, Bluetooth logs from my own test rides were used to decode the undocumented electronic-gear protocol.</li>
           </ul>
 
-          <p class="nums">5 clients &middot; 1 API &middot; ~45k lines (Swift 16k, Kotlin 17k, Monkey C 3k, JavaScript 9k) &middot; 88 ride data fields</p>
+          <p class="nums">5 connected apps &middot; 1 cloud platform &middot; ~370 automated tests &middot; idea to invite-only beta in about a week</p>
         </details>
 
-        <p class="tags"><span>AI-assisted development</span><span>product &amp; architecture</span><span>iOS / Android / Garmin / web</span><span>Cloudflare serverless</span><span>Bluetooth LE</span></p>
+        <p class="tags"><span>Product ownership</span><span>solution architecture</span><span>AI-assisted delivery</span><span>multi-platform product</span><span>cloud &amp; connected devices</span></p>
       </div>
     </article>
 
