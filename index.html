@@ -371,6 +371,37 @@
     .stop .meta { flex-direction: column; gap: 0.15rem; }
   }
 
+
+  /* ---- AI building ---- */
+
+  .project-video { margin: 0 0 0.9rem; }
+  .project-video video { width: 100%; display: block; background: #0B0D10; border-radius: 4px; }
+
+  .tech { margin: 0.4rem 0 0.9rem; max-width: 62ch; }
+  .tech summary {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--route);
+    cursor: pointer;
+    margin-bottom: 0.6rem;
+  }
+  .tech h4 {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 1.2rem 0 0.4rem;
+  }
+  .tech ul { margin: 0; padding-left: 1.1rem; }
+  .tech li { margin: 0 0 0.35rem; }
+  .tech table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+  .tech th, .tech td { text-align: left; vertical-align: top; padding: 0.35rem 0.6rem 0.35rem 0; border-bottom: 1px solid var(--border); }
+  .tech th { font-family: var(--font-mono); font-weight: 500; font-size: 0.72rem; color: var(--text-muted); }
+  .tech td:first-child { white-space: nowrap; font-weight: 600; }
+  .tech .nums { font-family: var(--font-mono); font-size: 0.8rem; }
+
   /* ---- footer ---- */
 
   footer.recognition {
@@ -633,6 +664,71 @@
         <p class="narrative">Defined the concept for remotely operating driverless vehicle fleets &mdash; four levels of remote control, safety and legislative analysis across Europe, and direct participation in Finland&rsquo;s road-traffic automation policy consultation. Became the operational foundation later used in the metaCCAZE deployment above.</p>
         <p class="tags"><span>Remote operations concept</span><span>functional &amp; operational safety</span><span>regulatory analysis</span></p>
         <p class="links"><a href="https://www.theseus.fi/handle/10024/853997">Thesis, Theseus</a></p>
+      </div>
+    </article>
+
+  </section>
+
+  <section class="work">
+    <h2>AI building</h2>
+
+    <article class="stop">
+      <div class="rail"><span class="dot"></span></div>
+      <div class="stop-body" style="padding-bottom: 0;">
+        <div class="meta">
+          <div class="place">Berlin, Germany</div>
+          <div>November 2026</div>
+          <div>Personal project</div>
+        </div>
+        <h3>Fuga &mdash; a bike computer on every screen, built with AI</h3>
+        <p class="result">iOS, Android, Garmin and web on one cloud API &middot; designed and built solo with AI coding agents</p>
+        <div class="project-video">
+          <video controls playsinline preload="metadata" poster="media/fuga-tech-demo-poster.jpg">
+            <source src="media/fuga-tech-demo.mp4" type="video/mp4">
+          </video>
+        </div>
+        <p class="narrative">I wanted a Garmin-class bike computer without buying one, so I built my own. I worked as product owner, architect and tester and directed AI coding agents (Claude Code) through specs, reviews and real-world tests on the bike. In about a week this produced a cycling platform: riders design their ride screens and plan workouts in a web studio, ride with the phone or a Garmin watch connected to their power meter, heart-rate strap and Shimano Di2 gears, and analyse every interval afterwards. Everything syncs through one account.</p>
+
+        <details class="tech">
+          <summary>Tech details</summary>
+
+          <h4>Architecture</h4>
+          <ul>
+            <li><strong>One API for five clients.</strong> Web studio, iPhone app, Android phone app, Android tablet studio and Garmin watch all talk to one versioned HTTPS JSON API. There are no vendor SDKs in the apps, so the hosting can change without touching the clients.</li>
+            <li><strong>Serverless on Cloudflare.</strong> Workers serve the API and the site, D1 (SQLite) holds accounts, devices and records, and R2 stores ride, route and workout files. Cron jobs handle weekly backups and the intervals.icu integration. Staging has its own database.</li>
+            <li><strong>Record-level sync.</strong> Every profile, route, workout, ride and calendar entry is a versioned record with a change feed. Clients pull since a cursor and push with the revision they edited, so conflicts are caught instead of silently overwritten. The Android tablet studio is offline-first, with a local SQLite copy and an edit queue.</li>
+            <li><strong>Shared source of truth.</strong> The data-field catalogue and JSON Schemas live in one shared folder. CI fails the build if the Swift, Kotlin, Monkey C or web copies drift.</li>
+            <li><strong>Accounts.</strong> Google sign-in for an invite-only beta. Devices link with a QR or one-time code, and the watch with a 6-letter code. GDPR export and account deletion are built in.</li>
+          </ul>
+
+          <h4>Platforms</h4>
+          <table>
+            <tr><th>Client</th><th>Stack</th><th>Highlights</th></tr>
+            <tr><td>iPhone</td><td>Swift, SwiftUI, Core Bluetooth, MapKit</td><td>Background recording with a crash-safe journal, Live Activity, turn-by-turn navigation, climbs, Instagram share cards</td></tr>
+            <tr><td>Android</td><td>Kotlin, Jetpack Compose, MapLibre</td><td>Shared pure-Kotlin core with mirrored tests; foreground-service recording</td></tr>
+            <tr><td>Tablet studio</td><td>Kotlin, Compose (Material 3 adaptive)</td><td>Native, offline-first planning and analysis app</td></tr>
+            <tr><td>Garmin</td><td>Monkey C (Connect IQ)</td><td>Standalone recording, custom screens, workouts and routes; rides reach the account via the phone</td></tr>
+            <tr><td>Web studio</td><td>JavaScript, Leaflet</td><td>Screen editor with device previews, workout builder, calendar, route planner, FIT-based analysis</td></tr>
+          </table>
+
+          <h4>Engineering highlights</h4>
+          <ul>
+            <li>Reverse-engineered the undocumented Shimano Di2 Bluetooth protocol: the hood buttons control the app and the gear position is recorded.</li>
+            <li>Wrote a FIT encoder from scratch and validated it against Garmin&rsquo;s FIT SDK, so rides open in Garmin Connect, intervals.icu and Strava.</li>
+            <li>Built a ride simulator that replays real recorded rides second by second, so navigation, climbs and workouts can be tested at a desk.</li>
+            <li>Routing with Valhalla and Photon on open map data; privacy trim on shared ride maps.</li>
+          </ul>
+
+          <h4>Quality &amp; operations</h4>
+          <ul>
+            <li>About 370 automated tests (iOS 177, Android 141, API 49). GitHub Actions CI runs unit tests, a Playwright browser smoke test of every studio page and axe-core accessibility checks.</li>
+            <li>CSP and security headers, rate-limited sign-in, session expiry, weekly backups plus point-in-time restore, logs and cookie-less analytics.</li>
+          </ul>
+
+          <p class="nums">5 clients &middot; 1 API &middot; ~45k lines (Swift 16k, Kotlin 17k, Monkey C 3k, JavaScript 9k) &middot; 88 ride data fields</p>
+        </details>
+
+        <p class="tags"><span>AI-assisted development</span><span>product &amp; architecture</span><span>iOS / Android / Garmin / web</span><span>Cloudflare serverless</span><span>Bluetooth LE</span></p>
       </div>
     </article>
 
