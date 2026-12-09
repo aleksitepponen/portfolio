@@ -1,19 +1,15 @@
 #!/usr/bin/env bash
-# Builds the deploy set in _site/ from an allow-list: only these files ever reach aleksitepponen.com.
-# Anything else in the repo (scripts, workflows, README, dotfiles) stays out of the published site.
+# Builds the deploy set in _site/ from an allow-list (path + extension): only these files ever reach
+# aleksitepponen.com. Everything else in the repo (scripts, workflows, README, notes, dotfiles) stays out.
+# Keep in step with DEPLOY_OK in scripts/check_site.py, which re-checks the result.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf _site && mkdir _site
-shopt -s nullglob
-for f in *.html CNAME robots.txt favicon.ico favicon.svg favicon.png apple-touch-icon.png; do
-  [[ -f "$f" ]] && cp "$f" _site/
-done
-for d in css js images media; do
-  [[ -d "$d" ]] || continue
-  mkdir -p "_site/$d"
-  for f in "$d"/*; do
-    case "$(basename "$f")" in .*) continue;; esac
-    [[ -f "$f" ]] && cp "$f" "_site/$d/"
-  done
-done
+shopt -s nullglob nocaseglob
+copy() { [[ -f "$1" && ! -L "$1" ]] && { mkdir -p "_site/$(dirname "$1")"; cp "$1" "_site/$1"; }; return 0; }
+for f in *.html CNAME robots.txt favicon.ico favicon.svg favicon.png apple-touch-icon.png; do copy "$f"; done
+for f in css/*.css; do copy "$f"; done
+for f in js/*.js; do copy "$f"; done
+for f in images/*.{jpg,jpeg,png,webp,avif,svg}; do copy "$f"; done
+for f in media/*.{mp4,webm,jpg,jpeg,png,webp,vtt}; do copy "$f"; done
 echo "build: _site/ ($(find _site -type f | wc -l | tr -d ' ') files, $(du -sh _site | cut -f1))"
