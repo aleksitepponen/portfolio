@@ -475,7 +475,7 @@
         <p class="contact-line">
           <span>Berlin, Germany</span>
           <a href="mailto:aleksi@aleksitepponen.com">aleksi@aleksitepponen.com</a>
-          <a href="tel:+358443531767">+358 44 353 1767</a>
+          <a href="tel:+358443531767">+358&nbsp;44&nbsp;353&nbsp;1767</a>
           <a href="https://www.linkedin.com/in/aleksi-tepponen/">linkedin.com/in/aleksi-tepponen</a>
         </p>
       </div>
@@ -742,7 +742,7 @@
     <p class="contact-line">
       <span>Berlin, Germany</span>
       <a href="mailto:aleksi@aleksitepponen.com">aleksi@aleksitepponen.com</a>
-      <a href="tel:+358443531767">+358 44 353 1767</a>
+      <a href="tel:+358443531767">+358&nbsp;44&nbsp;353&nbsp;1767</a>
       <a href="https://www.linkedin.com/in/aleksi-tepponen/">linkedin.com/in/aleksi-tepponen</a>
     </p>
   </footer>
@@ -751,7 +751,7 @@
 
 <div class="lightbox" id="lightbox">
   <button class="lightbox-close" id="lightboxClose" type="button">Close &times;</button>
-  <img id="lightboxImg" src="" alt="">
+  <img id="lightboxImg" src="data:," alt="">
 </div>
 
 <script>
@@ -768,7 +768,7 @@
 
   function closeLightbox() {
     lightbox.classList.remove('open');
-    lightboxImg.src = '';
+    lightboxImg.src = 'data:,';
   }
 
   document.querySelectorAll('.project-photos img').forEach(function (img) {

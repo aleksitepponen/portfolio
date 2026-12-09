@@ -1,0 +1,37 @@
+# Publishes the site. Manual on purpose: merging to main does NOT change the live site.
+# Run only after Aleksi has seen the change locally:  gh workflow run deploy -R aleksitepponen/portfolio
+name: deploy
+on:
+  workflow_dispatch:
+concurrency:
+  group: pages
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: gate + build allow-listed deploy set
+        run: ./scripts/check.sh
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: _site}
+      - run: echo "Deploying ${GITHUB_SHA::7} — $(git log -1 --format=%s)" >> "$GITHUB_STEP_SUMMARY"
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

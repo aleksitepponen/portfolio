@@ -1,0 +1,21 @@
+# A review is for a commit: new commits on a PR remove "review: passed", so pr-merge.sh needs a fresh review.
+name: review-reset
+on:
+  pull_request:
+    types: [synchronize]
+jobs:
+  reset:
+    if: "contains(github.event.pull_request.labels.*.name, 'review: passed')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - name: remove the stale review label
+        run: |
+          gh pr edit "$PR" -R "$REPO" --remove-label "review: passed"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
