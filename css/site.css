@@ -69,7 +69,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--route); outline
 }
 
 header.intro {
-  padding: 3.4rem 0 3rem;
+  padding-top: 3.4rem;
+  padding-bottom: 3rem;
 }
 
 header.intro .eyebrow { color: #7FA3E8; margin-bottom: 1rem; }
@@ -478,4 +479,5 @@ footer.recognition .contact-line { margin-top: 0.4rem; }
   border-bottom-color: var(--stop);
 }
 
-header.intro.intro-compact { padding: 2.2rem 0 2.6rem; }
+header.intro.intro-compact { padding-top: 2.2rem; padding-bottom: 2.6rem; }
+header.intro.intro-compact h1 { margin-bottom: 1.1rem; }
