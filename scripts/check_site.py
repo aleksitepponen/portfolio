@@ -6,6 +6,7 @@
 - every local href/src/poster/url() resolves to a file inside the deploy set (_site/), not just the repo
 - every <img> has alt text
 - size limits on images, media and pages
+- published photos carry no EXIF/XMP/IPTC metadata (GPS, device, owner)
 - the deploy set holds only allow-listed site files (by path and extension), no symlinks
 """
 import re
@@ -18,7 +19,7 @@ ROOT = Path.cwd()
 SITE = (ROOT / "_site").resolve()
 KB, MB = 1024, 1024 * 1024
 LIMITS = [  # (glob in _site, bytes)
-    ("images/*", 600 * KB),
+    ("images/*", 400 * KB),
     ("media/*.mp4", 10 * MB),
     ("media/*", 2 * MB),
     ("*.html", 200 * KB),
@@ -32,7 +33,7 @@ DEPLOY_OK = re.compile(
     r"^(?:[a-z0-9-]+\.html|CNAME|robots\.txt|favicon\.(?:ico|svg|png)|apple-touch-icon\.png"
     r"|css/[a-z0-9._-]+\.css"
     r"|js/[a-z0-9._-]+\.js"
-    r"|images/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp|avif|svg)"
+    r"|images/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp|svg)"
     r"|media/[a-z0-9._-]+\.(?:mp4|webm|jpg|jpeg|png|webp|vtt))$")
 
 errors = []
@@ -164,6 +165,50 @@ for f in sorted(SITE.rglob("*")):
             if f.stat().st_size > limit:
                 err(f"{rel}: {f.stat().st_size // KB} KB, limit {limit // KB} KB")
             break
+
+# 6. no photo metadata (EXIF/XMP/IPTC can carry GPS position, device and owner details).
+# Walks the container structure of the whole file, not a byte window.
+def photo_metadata(data):
+    found = []
+    if data[:2] == b"\xff\xd8":  # JPEG: segments until start-of-scan
+        i = 2
+        while i + 4 <= len(data) and data[i] == 0xFF:
+            marker, size = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+            if marker == 0xDA:
+                break
+            body = data[i + 4:i + 2 + size]
+            if marker == 0xE1 and body.startswith(b"Exif\x00"):
+                found.append("EXIF")
+            elif marker == 0xE1 and b"ns.adobe.com/xap" in body[:64]:
+                found.append("XMP")
+            elif marker == 0xED:
+                found.append("IPTC/Photoshop")
+            i += 2 + size
+    elif data[:8] == b"\x89PNG\r\n\x1a\n":  # PNG: chunks
+        i = 8
+        while i + 8 <= len(data):
+            size, kind = int.from_bytes(data[i:i + 4], "big"), data[i + 4:i + 8]
+            body = data[i + 8:i + 8 + size]
+            if kind == b"eXIf":
+                found.append("EXIF")
+            elif kind in (b"iTXt", b"tEXt", b"zTXt") and body.split(b"\x00", 1)[0] in (b"XML:com.adobe.xmp", b"Raw profile type exif", b"Raw profile type xmp", b"Raw profile type iptc"):
+                found.append("XMP/EXIF text")
+            i += 12 + size
+    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":  # WebP: RIFF chunks
+        i = 12
+        while i + 8 <= len(data):
+            kind, size = data[i:i + 4], int.from_bytes(data[i + 4:i + 8], "little")
+            if kind in (b"EXIF", b"XMP "):
+                found.append(kind.decode().strip())
+            i += 8 + size + (size & 1)
+    return found
+
+
+for f in sorted(SITE.rglob("*")):
+    if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+        meta = photo_metadata(f.read_bytes())
+        if meta:
+            err(f"{f.relative_to(SITE)}: contains {', '.join(sorted(set(meta)))} metadata, strip it before publishing")
 
 if errors:
     print("check_site: FAILED", file=sys.stderr)
