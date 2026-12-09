@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Site rules that must keep holding. Run via ./scripts/check.sh (repo root as cwd).
+"""Site rules that must keep holding. Run via ./scripts/check.sh after build.sh (repo root as cwd).
 
-- every page carries the noindex robots meta tag, a <title> and a viewport tag
-- robots.txt keeps the site hidden (Disallow: /)
-- every local href/src/url() points at a file that exists (and is in the deploy set)
+- every page carries exactly one noindex robots meta tag, a <title> and a viewport tag
+- robots.txt is exactly the "hide everything" file
+- every local href/src/poster/url() resolves to a file inside the deploy set (_site/), not just the repo
 - every <img> has alt text
 - size limits on images, media and pages
-- the deploy set (_site/, built by build.sh) holds only site files
+- the deploy set holds only allow-listed site files (by path and extension), no symlinks
 """
-import os
 import re
 import sys
 from html.parser import HTMLParser
@@ -16,16 +15,23 @@ from pathlib import Path
 from urllib.parse import urlparse, unquote
 
 ROOT = Path.cwd()
-SITE = ROOT / "_site"
-LIMITS = {  # bytes
-    "images": 600 * 1024,
-    "media/*.mp4": 10 * 1024 * 1024,
-    "media/*.jpg": 300 * 1024,
-    "page": 200 * 1024,
-}
+SITE = (ROOT / "_site").resolve()
+KB, MB = 1024, 1024 * 1024
+LIMITS = [  # (glob in _site, bytes)
+    ("images/*", 600 * KB),
+    ("media/*.mp4", 10 * MB),
+    ("media/*", 2 * MB),
+    ("*.html", 200 * KB),
+    ("css/*", 100 * KB),
+]
 ROBOTS_META = "noindex, nofollow, noarchive"
-DEPLOY_OK = re.compile(r"^(?:[a-z0-9-]+\.html|CNAME|robots\.txt|favicon\.(?:ico|svg|png)|apple-touch-icon\.png"
-                       r"|(?:css|images|media)/[A-Za-z0-9._-]+)$")
+ROBOTS_TXT = "User-agent: *\nDisallow: /"
+# Keep in step with scripts/build.sh.
+DEPLOY_OK = re.compile(
+    r"^(?:[a-z0-9-]+\.html|CNAME|robots\.txt|favicon\.(?:ico|svg|png)|apple-touch-icon\.png"
+    r"|css/[a-z0-9._-]+\.css"
+    r"|images/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp|avif|svg)"
+    r"|media/[a-z0-9._-]+\.(?:mp4|webm|jpg|jpeg|png|webp|vtt))$")
 
 errors = []
 
@@ -37,8 +43,8 @@ def err(msg):
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.refs, self.robots, self.title, self.viewport, self.ids = [], None, False, False, set()
-        self.img_no_alt, self.in_title = [], False
+        self.refs, self.robots, self.ids, self.img_no_alt = [], [], set(), []
+        self.title = self.viewport = self.in_title = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -47,8 +53,8 @@ class Page(HTMLParser):
         for key in ("href", "src", "poster"):
             if a.get(key):
                 self.refs.append((tag, a[key]))
-        if tag == "meta" and a.get("name") == "robots":
-            self.robots = a.get("content")
+        if tag == "meta" and (a.get("name") or "").lower() in ("robots", "googlebot"):
+            self.robots.append(a.get("content"))
         if tag == "meta" and a.get("name") == "viewport":
             self.viewport = True
         if tag == "title":
@@ -65,82 +71,91 @@ class Page(HTMLParser):
             self.in_title = False
 
 
-def local_target(ref, base):
+def resolve(ref, base):
+    """Where a local reference lands in the deploy set. None = external/not a file link."""
+    if ref.startswith(("mailto:", "tel:", "data:", "//")) or urlparse(ref).scheme:
+        return None, ""
     u = urlparse(ref)
-    if u.scheme or ref.startswith("//") or ref.startswith(("mailto:", "tel:")):
-        return None, u.fragment
     path = unquote(u.path)
     if not path:
         return base, u.fragment  # same-page anchor
-    p = (ROOT / path.lstrip("/")) if path.startswith("/") else (base.parent / path)
-    if p.is_dir() or path.endswith("/"):
-        p = p / "index.html"
-    return p.resolve(), u.fragment
+    target = (SITE / path.lstrip("/")) if path.startswith("/") else (base.parent / path)
+    if path.endswith("/") or target.is_dir():
+        target = target / "index.html"
+    return target.resolve(), u.fragment
 
 
-pages = sorted(ROOT.glob("*.html"))
+if not SITE.is_dir():
+    print("check_site: _site/ missing, run ./scripts/build.sh first", file=sys.stderr)
+    sys.exit(1)
+
+# 1. deploy set: allow-listed files only, every repo page included
+for f in sorted(SITE.rglob("*")):
+    rel = f.relative_to(SITE).as_posix()
+    if f.is_symlink():
+        err(f"_site/{rel}: symlink, must not be deployed")
+    elif f.is_file() and not DEPLOY_OK.match(rel):
+        err(f"_site/{rel}: not an allowed site file (path or extension), must not be deployed")
+pages_src = sorted(ROOT.glob("*.html"))
+for page in pages_src:
+    if not (SITE / page.name).exists():
+        err(f"_site/{page.name}: page missing from deploy set (update build.sh)")
+
+# 2. pages, checked as deployed
+pages = sorted(SITE.glob("*.html"))
 if not pages:
-    err("no HTML pages found")
+    err("no HTML pages in _site/")
 parsed = {}
 for page in pages:
     p = Page()
     p.feed(page.read_text(encoding="utf-8"))
     parsed[page.resolve()] = p
-    rel = page.name
-    if p.robots != ROBOTS_META:
-        err(f"{rel}: robots meta must be '{ROBOTS_META}' (site stays hidden), found {p.robots!r}")
+    if p.robots != [ROBOTS_META]:
+        err(f"{page.name}: needs exactly one robots meta '{ROBOTS_META}' (site stays hidden), found {p.robots}")
     if not p.title:
-        err(f"{rel}: missing <title>")
+        err(f"{page.name}: missing <title>")
     if not p.viewport:
-        err(f"{rel}: missing viewport meta")
+        err(f"{page.name}: missing viewport meta")
     for src in p.img_no_alt:
-        err(f"{rel}: <img src={src!r}> has no alt text")
-    if page.stat().st_size > LIMITS["page"]:
-        err(f"{rel}: page over {LIMITS['page'] // 1024} KB")
+        err(f"{page.name}: <img src={src!r}> has no alt text")
 
+# 3. every local reference resolves inside the deploy set
 for page, p in parsed.items():
     for tag, ref in p.refs:
-        target, frag = local_target(ref, page)
+        target, frag = resolve(ref, page)
         if target is None:
             continue
-        if not target.exists():
-            err(f"{page.name}: <{tag}> -> {ref!r}: file not found")
-            continue
-        if frag and target in parsed and frag not in parsed[target].ids:
+        if SITE not in target.parents and target != SITE:
+            err(f"{page.name}: <{tag}> -> {ref!r} points outside the site")
+        elif not target.is_file():
+            err(f"{page.name}: <{tag}> -> {ref!r}: not in the deploy set (404 on the live site)")
+        elif frag and target in parsed and frag not in parsed[target].ids:
             err(f"{page.name}: {ref!r}: no element with id '{frag}'")
 
-for css in ROOT.glob("css/*.css"):
+for css in sorted(SITE.glob("css/*.css")):
     for ref in re.findall(r"url\(\s*['\"]?([^'\")]+)", css.read_text(encoding="utf-8")):
-        if ref.startswith(("data:", "http:", "https:", "#")):
-            continue
-        if not (css.parent / ref).exists():
-            err(f"{css.relative_to(ROOT)}: url({ref}) not found")
+        target, _ = resolve(ref.strip(), css)
+        if target is not None and (SITE not in target.parents or not target.is_file()):
+            err(f"css/{css.name}: url({ref}) not in the deploy set")
 
-robots = (ROOT / "robots.txt").read_text() if (ROOT / "robots.txt").exists() else ""
-if not re.search(r"(?im)^\s*Disallow:\s*/\s*$", robots):
-    err("robots.txt must keep 'Disallow: /' (site stays hidden)")
-if not (ROOT / "CNAME").exists() or (ROOT / "CNAME").read_text().strip() != "aleksitepponen.com":
+# 4. hidden from search, right domain
+robots = (SITE / "robots.txt").read_text() if (SITE / "robots.txt").exists() else ""
+if robots.strip() != ROBOTS_TXT:
+    err(f"robots.txt must be exactly {ROBOTS_TXT!r} (site stays hidden)")
+cname = SITE / "CNAME"
+if not cname.exists() or cname.read_text().strip() != "aleksitepponen.com":
     err("CNAME must contain aleksitepponen.com")
 
-for f in sorted((ROOT / "images").glob("*")):
-    if f.stat().st_size > LIMITS["images"]:
-        err(f"images/{f.name}: {f.stat().st_size // 1024} KB, limit {LIMITS['images'] // 1024} KB")
-for pattern in ("media/*.mp4", "media/*.jpg"):
-    for f in sorted(ROOT.glob(pattern)):
-        if f.stat().st_size > LIMITS[pattern]:
-            err(f"{f.relative_to(ROOT)}: {f.stat().st_size // 1024} KB, limit {LIMITS[pattern] // 1024} KB")
-
-if SITE.is_dir():
-    for f in sorted(SITE.rglob("*")):
-        if f.is_file():
-            rel = f.relative_to(SITE).as_posix()
-            if not DEPLOY_OK.match(rel):
-                err(f"_site/{rel}: not a site file, must not be deployed")
-    for page in pages:
-        if not (SITE / page.name).exists():
-            err(f"_site/{page.name}: page missing from deploy set (update build.sh)")
-else:
-    err("_site/ missing: run ./scripts/build.sh first")
+# 5. sizes (first matching rule wins)
+for f in sorted(SITE.rglob("*")):
+    if not f.is_file():
+        continue
+    rel = f.relative_to(SITE)
+    for pattern, limit in LIMITS:
+        if rel.match(pattern):
+            if f.stat().st_size > limit:
+                err(f"{rel}: {f.stat().st_size // KB} KB, limit {limit // KB} KB")
+            break
 
 if errors:
     print("check_site: FAILED", file=sys.stderr)

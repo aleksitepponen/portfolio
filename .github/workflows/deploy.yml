@@ -8,6 +8,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+  deployments: read
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
@@ -15,13 +16,26 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: gate + build allow-listed deploy set
         run: ./scripts/check.sh
       - uses: actions/upload-pages-artifact@v3
         with: {path: _site}
-      - run: echo "Deploying ${GITHUB_SHA::7} — $(git log -1 --format=%s)" >> "$GITHUB_STEP_SUMMARY"
+      - name: summary — what changes on the live site
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].sha // empty' || true)
+          {
+            echo "### Deploying ${GITHUB_SHA::7}"
+            if [[ -n "$last" ]] && git cat-file -e "$last" 2>/dev/null; then
+              echo "Changes since the last deploy (${last::7}):"; echo '```'
+              git log --format='%h %s' "$last..$GITHUB_SHA"; echo '```'
+            else
+              echo "No earlier Actions deployment found: $(git log -1 --format='%h %s')"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
   deploy:
     needs: build
     runs-on: ubuntu-latest
