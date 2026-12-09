@@ -450,3 +450,32 @@ footer.recognition .contact-line { margin-top: 0.4rem; }
   font-style: normal;
   color: var(--text-muted);
 }
+
+/* ---- site navigation (every page) ---- */
+
+.site-nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.4rem;
+  padding-top: 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.site-nav a {
+  color: var(--hero-muted);
+  text-decoration: none;
+  padding: 0.3rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.site-nav a:hover { color: var(--hero-text); }
+
+.site-nav a[aria-current="page"] {
+  color: var(--hero-text);
+  border-bottom-color: var(--stop);
+}
+
+header.intro.intro-compact { padding: 2.2rem 0 2.6rem; }
