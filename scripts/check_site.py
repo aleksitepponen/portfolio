@@ -56,9 +56,11 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == "link" and "stylesheet" in (a.get("rel") or "").lower().split() and a.get("href"):
+        if (tag == "link" and "stylesheet" in (a.get("rel") or "").lower().split() and a.get("href")
+                and (a.get("media") or "all").lower() in ("all", "screen") and "disabled" not in a):
             self.stylesheets.append(a["href"])
-        if tag == "script" and a.get("src"):
+        if (tag == "script" and a.get("src") and "nomodule" not in a
+                and (a.get("type") or "text/javascript").lower() in ("text/javascript", "module")):
             self.scripts.append(a["src"])
         if "id" in a:
             self.ids.add(a["id"])
@@ -234,6 +236,12 @@ for f in sorted(SITE.rglob("*")):
         meta = photo_metadata(f.read_bytes())
         if meta:
             err(f"{f.relative_to(SITE)}: contains {', '.join(sorted(set(meta)))} metadata, strip it before publishing")
+
+# 6b. HTML entities that lost their "&" (a botched find/replace) show up as text like "rsquo;"
+ENTITY_NAMES = "rsquo|lsquo|rdquo|ldquo|nbsp|mdash|ndash|middot|hellip|euro|oslash|auml"  # not words that end prose
+for f in sorted(SITE.glob("*.html")):
+    for m in re.finditer(rf"(?<!&)({ENTITY_NAMES});", f.read_text(encoding="utf-8")):
+        err(f"{f.name}: '{m.group(0)}' without '&' (broken entity)")
 
 # 6a. no leftover merge conflicts in anything published as text
 for f in sorted(SITE.rglob("*")):

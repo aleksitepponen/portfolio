@@ -498,9 +498,11 @@ header.intro.intro-compact h1 { margin-bottom: 1.1rem; }
 
 .skip-link:focus { top: 1rem; }
 
-.project-photos img:focus-visible { outline: 3px solid var(--stop); outline-offset: 2px; }
+main:focus { outline: none; }  /* skip-link target, focused only to move the reading position */
+
+.project-photos img:focus-visible { outline: 3px solid var(--route); outline-offset: 2px; }
 
 /* ---- 404 ---- */
 
-.not-found { padding: 3rem 0 5rem; }
+.not-found { padding-top: 3rem; padding-bottom: 5rem; }
 .not-found p { max-width: 58ch; }
