@@ -8,7 +8,7 @@ shopt -s nullglob
 for f in *.html CNAME robots.txt favicon.ico favicon.svg favicon.png apple-touch-icon.png; do
   [[ -f "$f" ]] && cp "$f" _site/
 done
-for d in css images media; do
+for d in css js images media; do
   [[ -d "$d" ]] || continue
   mkdir -p "_site/$d"
   for f in "$d"/*; do
