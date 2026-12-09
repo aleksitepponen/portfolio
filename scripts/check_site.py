@@ -51,10 +51,17 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.refs, self.robots, self.ids, self.img_no_alt, self.og = [], [], set(), [], {}
+        self.stylesheets, self.scripts = [], []
         self.title = self.viewport = self.in_title = self.inline_style = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if (tag == "link" and "stylesheet" in (a.get("rel") or "").lower().split() and a.get("href")
+                and (a.get("media") or "all").lower() in ("all", "screen") and "disabled" not in a):
+            self.stylesheets.append(a["href"])
+        if (tag == "script" and a.get("src") and "nomodule" not in a
+                and (a.get("type") or "text/javascript").lower() in ("text/javascript", "module")):
+            self.scripts.append(a["src"])
         if "id" in a:
             self.ids.add(a["id"])
         for key in ("href", "src", "poster"):
@@ -141,8 +148,10 @@ for page in pages:
         err(f"{page.name}: missing viewport meta")
     if p.inline_style:
         err(f"{page.name}: inline <style> block: shared styles go in css/site.css")
-    if "css/site.css" not in [r for t, r in p.refs if t == "link"]:
-        err(f"{page.name}: must link css/site.css")
+    if SITE / "css" / "site.css" not in [resolve(h, page)[0] for h in p.stylesheets]:
+        err(f"{page.name}: must link css/site.css as rel=stylesheet")
+    if "lightbox" in p.ids and SITE / "js" / "site.js" not in [resolve(h, page)[0] for h in p.scripts]:
+        err(f"{page.name}: has a lightbox but doesn't load js/site.js")
     for src in p.img_no_alt:
         err(f"{page.name}: <img src={src!r}> has no alt text")
 
@@ -227,6 +236,17 @@ for f in sorted(SITE.rglob("*")):
         meta = photo_metadata(f.read_bytes())
         if meta:
             err(f"{f.relative_to(SITE)}: contains {', '.join(sorted(set(meta)))} metadata, strip it before publishing")
+
+# 6b. HTML entities that lost their "&" (a botched find/replace) show up as text like "rsquo;"
+ENTITY_NAMES = "rsquo|lsquo|rdquo|ldquo|nbsp|mdash|ndash|middot|hellip|euro|oslash|auml"  # not words that end prose
+for f in sorted(SITE.glob("*.html")):
+    for m in re.finditer(rf"(?<!&)({ENTITY_NAMES});", f.read_text(encoding="utf-8")):
+        err(f"{f.name}: '{m.group(0)}' without '&' (broken entity)")
+
+# 6a. no leftover merge conflicts in anything published as text
+for f in sorted(SITE.rglob("*")):
+    if f.suffix in (".html", ".css", ".js", ".txt") and re.search(r"(?m)^(<{7}|>{7}|={7})( |$)", f.read_text(encoding="utf-8")):
+        err(f"{f.relative_to(SITE)}: git conflict marker left in the file")
 
 if errors:
     print("check_site: FAILED", file=sys.stderr)
