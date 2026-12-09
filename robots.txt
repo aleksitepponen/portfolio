@@ -1,2 +1,13 @@
+# Hidden from search engines (every page is also noindex).
+# Link-preview bots may read pages so shared links show the preview card.
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: Slackbot
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
 User-agent: *
 Disallow: /

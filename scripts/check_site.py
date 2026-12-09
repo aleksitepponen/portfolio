@@ -2,7 +2,7 @@
 """Site rules that must keep holding. Run via ./scripts/check.sh after build.sh (repo root as cwd).
 
 - every page carries exactly one noindex robots meta tag, a <title> and a viewport tag
-- robots.txt is exactly the "hide everything" file
+- robots.txt is exactly the agreed file: preview bots allowed, everything else disallowed
 - every local href/src/poster/url() resolves to a file inside the deploy set (_site/), not just the repo
 - every <img> has alt text
 - size limits on images, media and pages
@@ -27,7 +27,10 @@ LIMITS = [  # (glob in _site, bytes)
 ]
 BASE_URL = "https://aleksitepponen.com/"
 ROBOTS_META = "noindex, nofollow, noarchive"
-ROBOTS_TXT = "User-agent: *\nDisallow: /"
+ROBOTS_TXT = ("# Hidden from search engines (every page is also noindex).\n"
+              "# Link-preview bots may read pages so shared links show the preview card.\n"
+              "User-agent: LinkedInBot\nAllow: /\n\nUser-agent: Slackbot\nAllow: /\n\n"
+              "User-agent: Twitterbot\nAllow: /\n\nUser-agent: *\nDisallow: /")
 # Keep in step with scripts/build.sh.
 DEPLOY_OK = re.compile(
     r"^(?:[a-z0-9-]+\.html|CNAME|robots\.txt|favicon\.(?:ico|svg|png)|apple-touch-icon\.png"
