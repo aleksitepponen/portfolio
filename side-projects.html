@@ -27,38 +27,38 @@
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<div class="hero-band">
-  <nav class="site-nav wide" aria-label="Site">
-    <a href="./">Work</a>
-    <a href="side-projects.html" aria-current="page">Side projects</a>
-  </nav>
-  <header class="intro wide intro-compact">
-    <p class="eyebrow">Aleksi Tepponen</p>
-    <h1>Side projects</h1>
-    <p class="lede">What I build outside my day job. Right now that means products made with AI coding agents: I own the product and the architecture, the agents write the code.</p>
-  </header>
-</div>
+<nav class="site-nav wide" aria-label="Site">
+  <a href="./">Work</a>
+  <a href="side-projects.html" aria-current="page">Side projects</a>
+</nav>
+
+<header class="page-head wide">
+  <p class="hello-greeting">Aleksi Tepponen</p>
+  <h1>Side projects</h1>
+  <p class="page-lede">What I build outside my day job. Right now that means products made with AI coding agents: I own the product and the architecture, the agents write the code.</p>
+</header>
 
 <main class="wide" id="main" tabindex="-1">
 
-  <section class="work">
-    <h2>AI building</h2>
+  <div class="numbers">
+    <div class="number"><span class="num">5</span><span class="label">connected apps</span></div>
+    <div class="number"><span class="num">1</span><span class="label">cloud platform</span></div>
+    <div class="number"><span class="num">~370</span><span class="label">automated tests</span></div>
+    <div class="number"><span class="num">1</span><span class="label">weekend, idea to invite-only beta</span></div>
+  </div>
 
-    <article class="stop">
-      <div class="rail"><span class="dot"></span></div>
-      <div class="stop-body">
-        <div class="meta">
-          <div class="place">Berlin, Germany</div>
-          <div>November 2026</div>
-          <div>Personal project</div>
-        </div>
-        <h3>Fuga &mdash; a bike computer on every screen, built with AI</h3>
-        <p class="result">Five connected apps on one cloud platform &middot; I owned the product and the architecture, AI agents wrote the code</p>
-        <div class="project-video">
+  <section class="stage" aria-labelledby="ai-building">
+    <div class="stage-head"><h2 id="ai-building">AI building</h2></div>
+    <article class="card card-wide">
+      <div class="project-video">
           <video controls playsinline preload="metadata" poster="media/fuga-tech-demo-poster.jpg">
             <source src="media/fuga-tech-demo.mp4" type="video/mp4">
           </video>
         </div>
+      <div class="card-body">
+        <p class="card-meta">Berlin, Germany &middot; November 2026 &middot; Personal project</p>
+        <h3>Fuga &mdash; a bike computer on every screen, built with AI</h3>
+        <p class="result">Five connected apps on one cloud platform &middot; I owned the product and the architecture, AI agents wrote the code</p>
         <p class="narrative">I wanted a Garmin-class bike computer without buying one, so I set out to build my own &mdash; as product owner and architect, with AI coding agents (Claude Code) doing the implementation. Over one weekend this grew into a connected cycling platform: riders design their ride screens and plan workouts in a web studio, ride with their phone or Garmin watch connected to the bike&rsquo;s power meter, heart-rate strap and electronic gears, and analyse every interval afterwards. Everything syncs through one account.</p>
 
         <details class="tech">
@@ -95,22 +95,20 @@
         <p class="tags"><span>Product ownership</span><span>solution architecture</span><span>AI-assisted delivery</span><span>multi-platform product</span><span>cloud &amp; connected devices</span></p>
       </div>
     </article>
-
   </section>
 
 </main>
 
-<div class="wide">
-  <footer class="recognition">
+<footer class="wide">
+  <div class="closing closing-simple">
     <p class="contact-line">
       <span>Berlin, Germany</span>
       <a href="mailto:aleksi@aleksitepponen.com">aleksi@aleksitepponen.com</a>
       <a href="tel:+358443531767">+358&nbsp;44&nbsp;353&nbsp;1767</a>
       <a href="https://www.linkedin.com/in/aleksi-tepponen/">linkedin.com/in/aleksi-tepponen</a>
     </p>
-  </footer>
-
-</div>
+  </div>
+</footer>
 
 </body>
 </html>
