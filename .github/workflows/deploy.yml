@@ -26,7 +26,12 @@ jobs:
       - name: summary — what changes on the live site
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          last=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].sha // empty' || true)
+          # newest deployment whose latest status is "success" (a failed deploy must not move the baseline)
+          last=""
+          for id_sha in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=20" --jq '.[] | "\(.id):\(.sha)"' || true); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/${id_sha%%:*}/statuses?per_page=1" --jq '.[0].state // empty' || true)
+            if [[ "$state" == "success" ]]; then last="${id_sha#*:}"; break; fi
+          done
           {
             echo "### Deploying ${GITHUB_SHA::7}"
             if [[ -n "$last" ]] && git cat-file -e "$last" 2>/dev/null; then

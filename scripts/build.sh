@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf _site && mkdir _site
-shopt -s nullglob nocaseglob
+shopt -s nullglob   # case-sensitive: file names must be lowercase (check_site.py enforces)
 copy() { [[ -f "$1" && ! -L "$1" ]] && { mkdir -p "_site/$(dirname "$1")"; cp "$1" "_site/$1"; }; return 0; }
 for f in *.html CNAME robots.txt favicon.ico favicon.svg favicon.png apple-touch-icon.png; do copy "$f"; done
 for f in css/*.css; do copy "$f"; done

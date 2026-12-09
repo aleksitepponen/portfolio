@@ -51,7 +51,7 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.refs, self.robots, self.ids, self.img_no_alt, self.og = [], [], set(), [], {}
-        self.stylesheets, self.scripts = [], []
+        self.stylesheets, self.scripts, self.og_dupes = [], [], []
         self.title = self.viewport = self.in_title = self.inline_style = False
 
     def handle_starttag(self, tag, attrs):
@@ -71,6 +71,8 @@ class Page(HTMLParser):
             self.robots.append(a.get("content"))
         prop = a.get("property") or ""
         if tag == "meta" and prop.startswith("og:"):
+            if prop in self.og:
+                self.og_dupes.append(prop)
             self.og[prop] = a.get("content") or ""
             if prop == "og:image" and self.og[prop].startswith(BASE_URL):
                 self.refs.append(("meta", "/" + self.og[prop][len(BASE_URL):]))
@@ -116,7 +118,7 @@ for f in sorted(SITE.rglob("*")):
     if f.is_symlink():
         err(f"_site/{rel}: symlink, must not be deployed")
     elif f.is_file() and not DEPLOY_OK.match(rel):
-        err(f"_site/{rel}: not an allowed site file (path or extension), must not be deployed")
+        err(f"_site/{rel}: not an allowed site file (lowercase name, allowed folder + extension), must not be deployed")
 pages_src = sorted(ROOT.glob("*.html"))
 for page in pages_src:
     if not (SITE / page.name).exists():
@@ -142,7 +144,11 @@ for page in pages:
         own_url = BASE_URL + ("" if page.name == "index.html" else page.name)
         if p.og.get("og:url") and p.og["og:url"] != own_url:
             err(f"{page.name}: og:url must be this page's own URL {own_url}, found {p.og['og:url']!r}")
-        if p.og.get("og:image") and not p.og["og:image"].startswith(BASE_URL):
+        for prop in sorted(set(p.og_dupes)):
+            err(f"{page.name}: {prop} appears more than once (crawlers take the first)")
+        if p.og.get("og:image") and not re.fullmatch(re.escape(BASE_URL) + r"images/[a-z0-9._-]+\.(?:jpg|png|webp)", p.og["og:image"]):
+            err(f"{page.name}: og:image must be {BASE_URL}images/<name>.jpg|png|webp")
+        elif p.og.get("og:image") and not p.og["og:image"].startswith(BASE_URL):
             err(f"{page.name}: og:image must be an absolute {BASE_URL} URL (checked against the deploy set)")
     if not p.viewport:
         err(f"{page.name}: missing viewport meta")
@@ -198,10 +204,13 @@ for f in sorted(SITE.rglob("*")):
 def photo_metadata(data):
     found = []
     if data[:2] == b"\xff\xd8":  # JPEG: segments until start-of-scan
-        i = 2
+        i, reached_scan = 2, False
         while i + 4 <= len(data) and data[i] == 0xFF:
+            while i + 1 < len(data) and data[i + 1] == 0xFF:  # fill bytes before a marker are legal
+                i += 1
             marker, size = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
             if marker == 0xDA:
+                reached_scan = True
                 break
             body = data[i + 4:i + 2 + size]
             if marker == 0xE1 and body.startswith(b"Exif\x00"):
@@ -211,16 +220,22 @@ def photo_metadata(data):
             elif marker == 0xED:
                 found.append("IPTC/Photoshop")
             i += 2 + size
+        if not reached_scan:
+            found.append("unparseable JPEG header (could hide metadata)")
     elif data[:8] == b"\x89PNG\r\n\x1a\n":  # PNG: chunks
         i = 8
         while i + 8 <= len(data):
             size, kind = int.from_bytes(data[i:i + 4], "big"), data[i + 4:i + 8]
             body = data[i + 8:i + 8 + size]
+            if kind == b"IEND":
+                break
             if kind == b"eXIf":
                 found.append("EXIF")
             elif kind in (b"iTXt", b"tEXt", b"zTXt") and body.split(b"\x00", 1)[0] in (b"XML:com.adobe.xmp", b"Raw profile type exif", b"Raw profile type xmp", b"Raw profile type iptc"):
                 found.append("XMP/EXIF text")
             i += 12 + size
+        else:
+            found.append("PNG without IEND (could hide metadata)")
     elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":  # WebP: RIFF chunks
         i = 12
         while i + 8 <= len(data):

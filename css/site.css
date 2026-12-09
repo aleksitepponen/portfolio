@@ -237,6 +237,7 @@ section.work > h2::after {
 }
 
 .stop:last-child .rail .line { display: none; }
+.stop:last-child .stop-body { padding-bottom: 0; }
 
 .stop-body {
   flex: 1;
