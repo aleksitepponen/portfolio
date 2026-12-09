@@ -18,7 +18,7 @@ ROOT = Path.cwd()
 SITE = (ROOT / "_site").resolve()
 KB, MB = 1024, 1024 * 1024
 LIMITS = [  # (glob in _site, bytes)
-    ("images/*", 600 * KB),
+    ("images/*", 400 * KB),
     ("media/*.mp4", 10 * MB),
     ("media/*", 2 * MB),
     ("*.html", 200 * KB),
@@ -156,6 +156,11 @@ for f in sorted(SITE.rglob("*")):
             if f.stat().st_size > limit:
                 err(f"{rel}: {f.stat().st_size // KB} KB, limit {limit // KB} KB")
             break
+
+# 6. no camera metadata (EXIF can carry GPS position and device details)
+for f in sorted(SITE.rglob("*")):
+    if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and b"Exif\x00\x00" in f.read_bytes()[:65536]:
+        err(f"{f.relative_to(SITE)}: contains EXIF metadata, strip it before publishing")
 
 if errors:
     print("check_site: FAILED", file=sys.stderr)
