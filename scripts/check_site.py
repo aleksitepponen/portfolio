@@ -25,6 +25,7 @@ LIMITS = [  # (glob in _site, bytes)
     ("css/*", 100 * KB),
     ("js/*", 50 * KB),
 ]
+BASE_URL = "https://aleksitepponen.com/"
 ROBOTS_META = "noindex, nofollow, noarchive"
 ROBOTS_TXT = "User-agent: *\nDisallow: /"
 # Keep in step with scripts/build.sh.
@@ -57,10 +58,11 @@ class Page(HTMLParser):
                 self.refs.append((tag, a[key]))
         if tag == "meta" and (a.get("name") or "").lower() in ("robots", "googlebot"):
             self.robots.append(a.get("content"))
-        if tag == "meta" and a.get("property", "").startswith("og:"):
-            self.og[a["property"]] = a.get("content") or ""
-            if a["property"] == "og:image" and a.get("content", "").startswith("https://aleksitepponen.com/"):
-                self.refs.append(("meta", "/" + a["content"].split("https://aleksitepponen.com/", 1)[1]))
+        prop = a.get("property") or ""
+        if tag == "meta" and prop.startswith("og:"):
+            self.og[prop] = a.get("content") or ""
+            if prop == "og:image" and self.og[prop].startswith(BASE_URL):
+                self.refs.append(("meta", "/" + self.og[prop][len(BASE_URL):]))
         if tag == "meta" and a.get("name") == "viewport":
             self.viewport = True
         if tag == "title":
@@ -126,8 +128,11 @@ for page in pages:
         for prop in ("og:title", "og:description", "og:image", "og:url"):
             if not p.og.get(prop):
                 err(f"{page.name}: missing {prop} (link previews)")
-        if p.og.get("og:url") and not p.og["og:url"].startswith("https://aleksitepponen.com/"):
-            err(f"{page.name}: og:url must be an absolute https://aleksitepponen.com/ URL")
+        own_url = BASE_URL + ("" if page.name == "index.html" else page.name)
+        if p.og.get("og:url") and p.og["og:url"] != own_url:
+            err(f"{page.name}: og:url must be this page's own URL {own_url}, found {p.og['og:url']!r}")
+        if p.og.get("og:image") and not p.og["og:image"].startswith(BASE_URL):
+            err(f"{page.name}: og:image must be an absolute {BASE_URL} URL (checked against the deploy set)")
     if not p.viewport:
         err(f"{page.name}: missing viewport meta")
     if p.inline_style:
