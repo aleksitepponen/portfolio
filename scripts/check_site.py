@@ -23,6 +23,7 @@ LIMITS = [  # (glob in _site, bytes)
     ("media/*", 2 * MB),
     ("*.html", 200 * KB),
     ("css/*", 100 * KB),
+    ("js/*", 50 * KB),
 ]
 ROBOTS_META = "noindex, nofollow, noarchive"
 ROBOTS_TXT = "User-agent: *\nDisallow: /"
@@ -30,6 +31,7 @@ ROBOTS_TXT = "User-agent: *\nDisallow: /"
 DEPLOY_OK = re.compile(
     r"^(?:[a-z0-9-]+\.html|CNAME|robots\.txt|favicon\.(?:ico|svg|png)|apple-touch-icon\.png"
     r"|css/[a-z0-9._-]+\.css"
+    r"|js/[a-z0-9._-]+\.js"
     r"|images/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp|avif|svg)"
     r"|media/[a-z0-9._-]+\.(?:mp4|webm|jpg|jpeg|png|webp|vtt))$")
 
@@ -44,7 +46,7 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.refs, self.robots, self.ids, self.img_no_alt = [], [], set(), []
-        self.title = self.viewport = self.in_title = False
+        self.title = self.viewport = self.in_title = self.inline_style = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -59,6 +61,8 @@ class Page(HTMLParser):
             self.viewport = True
         if tag == "title":
             self.in_title = True
+        if tag == "style":
+            self.inline_style = True
         if tag == "img" and not (a.get("alt") or "").strip() and a.get("id") != "lightboxImg":
             self.img_no_alt.append(a.get("src"))
 
@@ -116,6 +120,10 @@ for page in pages:
         err(f"{page.name}: missing <title>")
     if not p.viewport:
         err(f"{page.name}: missing viewport meta")
+    if p.inline_style:
+        err(f"{page.name}: inline <style> block: shared styles go in css/site.css")
+    if "css/site.css" not in [r for t, r in p.refs if t == "link"]:
+        err(f"{page.name}: must link css/site.css")
     for src in p.img_no_alt:
         err(f"{page.name}: <img src={src!r}> has no alt text")
 

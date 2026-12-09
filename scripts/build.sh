@@ -9,6 +9,7 @@ shopt -s nullglob nocaseglob
 copy() { [[ -f "$1" && ! -L "$1" ]] && { mkdir -p "_site/$(dirname "$1")"; cp "$1" "_site/$1"; }; return 0; }
 for f in *.html CNAME robots.txt favicon.ico favicon.svg favicon.png apple-touch-icon.png; do copy "$f"; done
 for f in css/*.css; do copy "$f"; done
+for f in js/*.js; do copy "$f"; done
 for f in images/*.{jpg,jpeg,png,webp,avif,svg}; do copy "$f"; done
 for f in media/*.{mp4,webm,jpg,jpeg,png,webp,vtt}; do copy "$f"; done
 echo "build: _site/ ($(find _site -type f | wc -l | tr -d ' ') files, $(du -sh _site | cut -f1))"
