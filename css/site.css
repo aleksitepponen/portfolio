@@ -481,3 +481,26 @@ footer.recognition .contact-line { margin-top: 0.4rem; }
 
 header.intro.intro-compact { padding-top: 2.2rem; padding-bottom: 2.6rem; }
 header.intro.intro-compact h1 { margin-bottom: 1.1rem; }
+
+/* ---- accessibility ---- */
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 200;
+  background: var(--surface);
+  color: var(--route);
+  padding: 0.5rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.skip-link:focus { top: 1rem; }
+
+.project-photos img:focus-visible { outline: 3px solid var(--stop); outline-offset: 2px; }
+
+/* ---- 404 ---- */
+
+.not-found { padding: 3rem 0 5rem; }
+.not-found p { max-width: 58ch; }
