@@ -458,19 +458,22 @@ footer.recognition .contact-line { margin-top: 0.4rem; }
 .site-nav {
   display: flex;
   justify-content: flex-end;
-  gap: 1.4rem;
-  padding-top: 1.1rem;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
+  gap: 2.2rem;
+  padding-top: 1.4rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.3rem;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
 .site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--hero-muted);
   text-decoration: none;
-  padding: 0.3rem 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 3px solid transparent;
 }
 
 .site-nav a:hover { color: var(--hero-text); }
@@ -478,6 +481,10 @@ footer.recognition .contact-line { margin-top: 0.4rem; }
 .site-nav a[aria-current="page"] {
   color: var(--hero-text);
   border-bottom-color: var(--stop);
+}
+
+@media (max-width: 560px) {
+  .site-nav { justify-content: flex-start; gap: 1.6rem; padding-top: 1rem; font-size: 1.15rem; }
 }
 
 header.intro.intro-compact { padding-top: 2.2rem; padding-bottom: 2.6rem; }
