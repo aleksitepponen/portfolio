@@ -45,7 +45,7 @@ def err(msg):
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.refs, self.robots, self.ids, self.img_no_alt = [], [], set(), []
+        self.refs, self.robots, self.ids, self.img_no_alt, self.og = [], [], set(), [], {}
         self.title = self.viewport = self.in_title = self.inline_style = False
 
     def handle_starttag(self, tag, attrs):
@@ -57,6 +57,10 @@ class Page(HTMLParser):
                 self.refs.append((tag, a[key]))
         if tag == "meta" and (a.get("name") or "").lower() in ("robots", "googlebot"):
             self.robots.append(a.get("content"))
+        if tag == "meta" and a.get("property", "").startswith("og:"):
+            self.og[a["property"]] = a.get("content") or ""
+            if a["property"] == "og:image" and a.get("content", "").startswith("https://aleksitepponen.com/"):
+                self.refs.append(("meta", "/" + a["content"].split("https://aleksitepponen.com/", 1)[1]))
         if tag == "meta" and a.get("name") == "viewport":
             self.viewport = True
         if tag == "title":
@@ -118,6 +122,12 @@ for page in pages:
         err(f"{page.name}: needs exactly one robots meta '{ROBOTS_META}' (site stays hidden), found {p.robots}")
     if not p.title:
         err(f"{page.name}: missing <title>")
+    if page.name != "404.html":
+        for prop in ("og:title", "og:description", "og:image", "og:url"):
+            if not p.og.get(prop):
+                err(f"{page.name}: missing {prop} (link previews)")
+        if p.og.get("og:url") and not p.og["og:url"].startswith("https://aleksitepponen.com/"):
+            err(f"{page.name}: og:url must be an absolute https://aleksitepponen.com/ URL")
     if not p.viewport:
         err(f"{page.name}: missing viewport meta")
     if p.inline_style:
