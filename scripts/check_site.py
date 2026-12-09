@@ -2,7 +2,7 @@
 """Site rules that must keep holding. Run via ./scripts/check.sh after build.sh (repo root as cwd).
 
 - every page carries exactly one noindex robots meta tag, a <title> and a viewport tag
-- robots.txt is exactly the "hide everything" file
+- robots.txt is exactly the agreed file: preview bots allowed, everything else disallowed
 - every local href/src/poster/url() resolves to a file inside the deploy set (_site/), not just the repo
 - every <img> has alt text
 - size limits on images, media and pages
@@ -26,8 +26,12 @@ LIMITS = [  # (glob in _site, bytes)
     ("css/*", 100 * KB),
     ("js/*", 50 * KB),
 ]
+BASE_URL = "https://aleksitepponen.com/"
 ROBOTS_META = "noindex, nofollow, noarchive"
-ROBOTS_TXT = "User-agent: *\nDisallow: /"
+ROBOTS_TXT = ("# Hidden from search engines (every page is also noindex).\n"
+              "# Link-preview bots may read pages so shared links show the preview card.\n"
+              "User-agent: LinkedInBot\nAllow: /\n\nUser-agent: Slackbot\nAllow: /\n\n"
+              "User-agent: Twitterbot\nAllow: /\n\nUser-agent: *\nDisallow: /")
 # Keep in step with scripts/build.sh.
 DEPLOY_OK = re.compile(
     r"^(?:[a-z0-9-]+\.html|CNAME|robots\.txt|favicon\.(?:ico|svg|png)|apple-touch-icon\.png"
@@ -46,7 +50,7 @@ def err(msg):
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.refs, self.robots, self.ids, self.img_no_alt = [], [], set(), []
+        self.refs, self.robots, self.ids, self.img_no_alt, self.og = [], [], set(), [], {}
         self.title = self.viewport = self.in_title = self.inline_style = False
 
     def handle_starttag(self, tag, attrs):
@@ -58,6 +62,11 @@ class Page(HTMLParser):
                 self.refs.append((tag, a[key]))
         if tag == "meta" and (a.get("name") or "").lower() in ("robots", "googlebot"):
             self.robots.append(a.get("content"))
+        prop = a.get("property") or ""
+        if tag == "meta" and prop.startswith("og:"):
+            self.og[prop] = a.get("content") or ""
+            if prop == "og:image" and self.og[prop].startswith(BASE_URL):
+                self.refs.append(("meta", "/" + self.og[prop][len(BASE_URL):]))
         if tag == "meta" and a.get("name") == "viewport":
             self.viewport = True
         if tag == "title":
@@ -119,6 +128,15 @@ for page in pages:
         err(f"{page.name}: needs exactly one robots meta '{ROBOTS_META}' (site stays hidden), found {p.robots}")
     if not p.title:
         err(f"{page.name}: missing <title>")
+    if page.name != "404.html":
+        for prop in ("og:title", "og:description", "og:image", "og:url"):
+            if not p.og.get(prop):
+                err(f"{page.name}: missing {prop} (link previews)")
+        own_url = BASE_URL + ("" if page.name == "index.html" else page.name)
+        if p.og.get("og:url") and p.og["og:url"] != own_url:
+            err(f"{page.name}: og:url must be this page's own URL {own_url}, found {p.og['og:url']!r}")
+        if p.og.get("og:image") and not p.og["og:image"].startswith(BASE_URL):
+            err(f"{page.name}: og:image must be an absolute {BASE_URL} URL (checked against the deploy set)")
     if not p.viewport:
         err(f"{page.name}: missing viewport meta")
     if p.inline_style:
