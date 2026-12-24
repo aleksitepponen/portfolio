@@ -640,6 +640,7 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
   .cards > .card:nth-child(3):last-child { grid-column: 1 / -1; flex-direction: row; }
   .cards > .card:nth-child(3):last-child > :first-child { flex: 0 0 50%; aspect-ratio: auto; }
   .cards > .card:nth-child(3):last-child .project-photos img { height: 100%; aspect-ratio: auto; }
+  .cards > .card:nth-child(3):last-child .project-photos img[src$="dumper-truck.jpg"] { object-position: 65% center; }  /* keep the cab in view */
 }
 
 @media (max-width: 799px) {
@@ -647,6 +648,7 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
   .cards > .card:nth-child(3):last-child { flex-direction: column; }
   .cards > .card:nth-child(3):last-child > :first-child { flex: none; aspect-ratio: 7 / 4; }
   .cards > .card:nth-child(3):last-child .project-photos img { height: auto; aspect-ratio: 7 / 4; }
+  .cards > .card:nth-child(3):last-child .project-photos img[src$="dumper-truck.jpg"] { object-position: center; }
 }
 
 .card {
