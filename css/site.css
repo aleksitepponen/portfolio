@@ -462,8 +462,10 @@ footer.recognition .contact-line { margin-top: 0.4rem; }
 
 .site-nav {
   display: flex;
-  justify-content: flex-end;
-  gap: 2.2rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 2.2rem;
   padding-top: 1.4rem;
   font-family: var(--font-display);
   font-weight: 600;
@@ -488,8 +490,12 @@ footer.recognition .contact-line { margin-top: 0.4rem; }
   border-bottom-color: var(--route);
 }
 
+.site-links { display: flex; gap: 2.2rem; }
+.site-nav a.site-name { color: var(--hero-text); letter-spacing: 0.05em; }
+
 @media (max-width: 560px) {
-  .site-nav { justify-content: flex-start; gap: 1.6rem; padding-top: 1rem; font-size: 1.15rem; }
+  .site-nav { padding-top: 1rem; font-size: 1.15rem; }
+  .site-links { gap: 1.6rem; }
 }
 
 header.intro.intro-compact { padding-top: 2.2rem; padding-bottom: 2.6rem; }
@@ -626,17 +632,34 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 
 .stage-head p { margin: 0; font-size: 1.2rem; color: var(--text-muted); }
 
-.cards { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+
+@media (max-width: 1039px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* a third card alone in its row lies down: picture beside the text */
+  .cards > .card:nth-child(3):last-child { grid-column: 1 / -1; flex-direction: row; }
+  .cards > .card:nth-child(3):last-child > :first-child { flex: 0 0 50%; aspect-ratio: auto; }
+  .cards > .card:nth-child(3):last-child .project-photos img { height: 100%; aspect-ratio: auto; }
+  .cards > .card:nth-child(3):last-child .project-photos img[src$="dumper-truck.jpg"] { object-position: 65% center; }  /* keep the cab in view */
+}
+
+@media (max-width: 799px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .cards > .card:nth-child(3):last-child { flex-direction: column; }
+  .cards > .card:nth-child(3):last-child > :first-child { flex: none; aspect-ratio: 7 / 4; }
+  .cards > .card:nth-child(3):last-child .project-photos img { height: auto; aspect-ratio: 7 / 4; }
+  .cards > .card:nth-child(3):last-child .project-photos img[src$="dumper-truck.jpg"] { object-position: center; }
+}
 
 .card {
-  flex: 1 1 300px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   background: var(--surface);
 }
 
-.card .project-photos { display: block; margin: 0; }
+.card .project-photos { display: block; margin: 0; overflow: hidden; }
+.card .project-photos img:focus-visible { outline-offset: -3px; }  /* inside the picture: the box clips anything outside */
 .card .project-photos img { width: 100%; height: auto; aspect-ratio: 7 / 4; }
 
 .card-panel {
@@ -686,11 +709,42 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 
 .card-body .photo-credit { margin: 0; font-size: 0.7rem; }
 
+.card-links a { text-decoration: none; }
+.card-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .card .project-photos img { transition: transform 0.45s ease; }
+  .card .project-photos:hover img { transform: scale(1.03); }
+}
+
+/* ---- buttons ---- */
+
+.hello-actions { margin: 0.2rem 0 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.3rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  background: var(--text);
+  color: var(--bg);
+  border: 2px solid var(--text);
+}
+
+.button:hover { background: var(--route); border-color: var(--route); color: var(--bg); }
+.button-quiet { background: transparent; color: var(--text); }
+
 /* ---- work page: closing ---- */
 
 .closing {
   margin-top: 5.5rem;
-  padding: 2.5rem 0 4rem;
+  padding: 2.5rem 0 3.5rem;
   border-top: 4px solid var(--text);
   display: flex;
   flex-wrap: wrap;
@@ -711,11 +765,67 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 
 .recognition-list { flex: 1 1 360px; min-width: 0; font-size: 0.92rem; }
 .recognition-list .eyebrow { margin: 0 0 0.6rem; }
-.recognition-list ul { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.recognition-list ul { list-style: none; margin: 0; padding: 0; }
 .recognition-list li { padding: 0.4rem 0; border-bottom: 1px dotted var(--border); }
 .recognition-list li:last-child { border-bottom: none; }
 .recognition-list .contact-line, .recognition-list .contact-line a { color: var(--text-muted); }
 .recognition-list .contact-line a:hover { color: var(--route); }
+
+/* ---- work page: contact band ---- */
+
+.contact-band {
+  margin-bottom: 4rem;
+  padding: clamp(1.75rem, 5vw, 3.5rem);
+  background: var(--panel);
+  color: var(--panel-text);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.contact-band h2 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--panel-muted);
+}
+
+.contact-main { margin: 0; }
+
+.contact-main a {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.15rem, 5.8vw, 3.25rem);
+  line-height: 1.1;
+  color: var(--panel-text);
+  text-decoration-color: var(--stop);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+}
+
+.contact-main a:hover { color: var(--stop); }
+
+.contact-more {
+  margin: 0.5rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--panel-muted);
+}
+
+.contact-more a { color: var(--panel-muted); }
+.contact-more a:hover { color: var(--panel-text); }
+.contact-band a:focus-visible { outline-color: var(--stop); }
+
+@media (prefers-color-scheme: dark) {
+  .contact-band { outline: 1px solid var(--border); }
+}
 
 /* ---- side projects page ---- */
 
@@ -723,7 +833,7 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 .page-head h1 { margin: 0; font-size: clamp(3rem, 8vw, 5.5rem); line-height: 1; }
 .page-lede { margin: 0; max-width: 60ch; font-size: 1.2rem; line-height: 1.55; color: var(--text-muted); }
 
-.card-wide { flex-basis: 100%; }
+.card-wide { grid-column: 1 / -1; }
 .card-wide .project-video { margin: 0; }
 .card-wide .project-video video { border-radius: 0; }
 .card-wide .project-photos img { height: clamp(220px, 45vw, 420px); aspect-ratio: auto; }
