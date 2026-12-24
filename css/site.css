@@ -627,29 +627,6 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 
 .stage-head p { margin: 0; font-size: 1.2rem; color: var(--text-muted); }
 
-.now {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
-  align-items: center;
-  padding: 1.5rem 1.75rem;
-  background: var(--panel);
-  color: var(--panel-text);
-}
-
-.now-tag {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  padding: 0.25rem 0.65rem;
-  background: var(--route-strong);
-  color: #FFFFFF;
-}
-
-.now-place { font-family: var(--font-display); font-weight: 600; font-size: 1.6rem; }
-
-.now-text { flex: 1 1 400px; font-size: 1.05rem; line-height: 1.5; color: var(--panel-muted); }
-
 .cards { display: flex; flex-wrap: wrap; gap: 1.5rem; }
 
 .card {
@@ -748,6 +725,12 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 
 .card-wide { flex-basis: 100%; }
 .card-wide .project-video { margin: 0; }
+.card-wide .project-photos { display: flex; gap: 0.6rem; }
+.card-wide .project-photos img { flex: 1 1 0; min-width: 0; width: auto; height: clamp(220px, 32vw, 400px); }
+@media (max-width: 600px) {
+  .card-wide .project-photos { flex-direction: column; }
+  .card-wide .project-photos img { flex: none; width: 100%; height: 220px; }
+}
 .card-wide .project-video video { border-radius: 0; }
 .card-wide .card-body { padding: 2rem clamp(1.25rem, 4vw, 2.5rem) 2.25rem; gap: 0.8rem; }
 .card-wide h3 { font-size: clamp(1.8rem, 3.4vw, 2.4rem); }
@@ -759,5 +742,5 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 .closing-simple { padding-bottom: 3rem; }
 
 @media (prefers-color-scheme: dark) {
-  .card-panel, .now { outline: 1px solid var(--border); }
+  .card-panel { outline: 1px solid var(--border); }
 }
