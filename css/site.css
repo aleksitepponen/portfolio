@@ -649,8 +649,9 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
   padding: 1.4rem 1.5rem;
 }
 
-.panel-num { font-family: var(--font-display); font-weight: 700; font-size: 4rem; line-height: 1; }
-.panel-label { font-family: var(--font-mono); font-size: 0.8rem; color: var(--panel-muted); }
+.card-logo { justify-content: center; align-items: center; }
+.card-logo img { max-width: 78%; max-height: 100%; }
+
 
 .card-body {
   flex: 1;
