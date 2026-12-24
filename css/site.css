@@ -642,7 +642,7 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
   .cards > .card:nth-child(3):last-child .project-photos img { height: 100%; aspect-ratio: auto; }
 }
 
-@media (max-width: 699px) {
+@media (max-width: 799px) {
   .cards { grid-template-columns: minmax(0, 1fr); }
   .cards > .card:nth-child(3):last-child { flex-direction: column; }
   .cards > .card:nth-child(3):last-child > :first-child { flex: none; aspect-ratio: 7 / 4; }
@@ -657,6 +657,7 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 }
 
 .card .project-photos { display: block; margin: 0; overflow: hidden; }
+.card .project-photos img:focus-visible { outline-offset: -3px; }  /* inside the picture: the box clips anything outside */
 .card .project-photos img { width: 100%; height: auto; aspect-ratio: 7 / 4; }
 
 .card-panel {
@@ -734,7 +735,7 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
   border: 2px solid var(--text);
 }
 
-.button:hover { background: var(--route); border-color: var(--route); color: #FFFFFF; }
+.button:hover { background: var(--route); border-color: var(--route); color: var(--bg); }
 .button-quiet { background: transparent; color: var(--text); }
 
 /* ---- work page: closing ---- */
@@ -795,7 +796,7 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 .contact-main a {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: clamp(1.6rem, 5vw, 3.25rem);
+  font-size: clamp(1.15rem, 5.8vw, 3.25rem);
   line-height: 1.1;
   color: var(--panel-text);
   text-decoration-color: var(--stop);
@@ -818,6 +819,7 @@ main:focus { outline: none; }  /* skip-link target, focused only to move the rea
 
 .contact-more a { color: var(--panel-muted); }
 .contact-more a:hover { color: var(--panel-text); }
+.contact-band a:focus-visible { outline-color: var(--stop); }
 
 @media (prefers-color-scheme: dark) {
   .contact-band { outline: 1px solid var(--border); }
